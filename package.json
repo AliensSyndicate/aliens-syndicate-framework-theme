@@ -1,0 +1,61 @@
+{
+  "name": "@aliens-syndicate/theme",
+  "version": "0.1.0",
+  "description": "Optional theme editor for Aliens: edit the 76 colors of theme.style per theme, compare 32 palettes, get local suggestions and copy the whole file back. Projects never need it to build.",
+  "license": "MIT",
+  "author": "Aliens Syndicate",
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./contract": "./contract.mjs",
+    "./session": "./session.mjs",
+    "./color": "./color.mjs",
+    "./palettes": "./palettes.mjs",
+    "./suggest": "./suggest.mjs",
+    "./studio": "./studio.mjs"
+  },
+  "bin": {
+    "aliens-theme": "bin/aliens-theme.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "contract.mjs",
+    "session.mjs",
+    "color.mjs",
+    "palettes.mjs",
+    "suggest.mjs",
+    "preview.mjs",
+    "i18n.mjs",
+    "template.mjs",
+    "studio.mjs",
+    "studio.html",
+    "boot.mjs",
+    "bin/"
+  ],
+  "scripts": {
+    "test": "node --test test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "keywords": [
+    "aliens",
+    "space",
+    "theme",
+    "colors",
+    "palette",
+    "design-tokens",
+    "oklch",
+    "contrast"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AliensSyndicate/aliens-syndicate-framework.git",
+    "directory": "packages/theme"
+  },
+  "homepage": "https://github.com/AliensSyndicate/aliens-syndicate-framework/tree/main/packages/theme#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aliens Theme editor</title>
+<style>
+  :root { color-scheme: light; --page: #ffffff; --ink: #151515; --muted: #595959; --line: #e5e5e5; --line-strong: #cecece; --hover: #f5f5f5;
+    --accent: #3e6b23; --accent-soft: #eef4e9; --primary: #234217; --primary-ink: #ffffff; --mono: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --page: #101010; --ink: #f2f2f2; --muted: #a8a8a8; --line: #2a2a2a; --line-strong: #3d3d3d; --hover: #1b1b1b;
+      --accent: #c5fa78; --accent-soft: #1b2414; --primary: #c5fa78; --primary-ink: #17210d; }
+  }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0 0 4px; font-size: 1.5rem; }
+  main > p { margin: 0 0 20px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Aliens Theme editor</h1>
+  <p>Edit the colors of styles/settings/theme.style. Nothing is read from or written to your project: paste, edit, copy back.</p>
+  <div id="app"></div>
+</main>
+<script type="module" src="./boot.mjs"></script>
+</body>
+</html>
