@@ -19,6 +19,8 @@ const css = `
 .ts button, .ts input, .ts textarea, .ts select { font: inherit; color: inherit; }
 .ts :focus-visible { outline: 2px solid var(--ts-accent); outline-offset: 2px; }
 .ts-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--ts-line); }
+.ts-bar:has(> .ts-actions:only-child) { justify-content: flex-end; }
+.ts-sidebar-tabs { display: grid; gap: 1px; }
 .ts-tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--ts-line); border-radius: 10px; background: var(--ts-hover); }
 .ts-tab { border: 0; background: transparent; padding: 6px 14px; border-radius: 7px; cursor: pointer; color: var(--ts-muted); font-weight: 600; }
 .ts-tab[aria-selected="true"] { background: var(--ts-page); color: var(--ts-ink); box-shadow: 0 1px 2px #0000001f; }
@@ -45,9 +47,9 @@ const css = `
 .ts-card-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--ts-line); }
 .ts-card-head h3 { margin: 0; font-size: 0.85rem; font-family: var(--ts-mono); }
 .ts-hint { margin: 0; padding: 8px 12px; color: var(--ts-muted); font-size: 0.78rem; border-bottom: 1px solid var(--ts-line); }
-.ts .ts-code { display: block; width: 100%; min-height: 30rem; height: 62vh; resize: vertical; border: 0; padding: 12px; font: 12.5px/1.55 var(--ts-mono); background: transparent; white-space: pre; overflow: auto; tab-size: 3; }
+.ts .ts-code { display: block; width: 100%; min-height: 30rem; field-sizing: content; resize: none; border: 0; padding: 12px; font: 12.5px/1.55 var(--ts-mono); background: transparent; white-space: pre; overflow-x: auto; overflow-y: hidden; tab-size: 3; }
 .ts-code:focus-visible { outline-offset: -2px; }
-.ts-diagnostics { border-top: 1px solid var(--ts-line); max-height: 12rem; overflow: auto; }
+.ts-diagnostics { border-top: 1px solid var(--ts-line); }
 .ts-diagnostics p { margin: 0; padding: 8px 12px; font-size: 0.8rem; color: var(--ts-muted); }
 .ts-diagnostics p[data-ok="true"] { color: var(--ts-accent); font-weight: 600; }
 .ts-diagnostics ul { list-style: none; margin: 0; padding: 0 0 6px; }
@@ -62,7 +64,7 @@ const css = `
 .ts-segment button { border: 0; background: var(--ts-page); padding: 5px 10px; cursor: pointer; color: var(--ts-muted); }
 .ts-segment button + button { border-left: 1px solid var(--ts-line-strong); }
 .ts-segment button[aria-pressed="true"] { background: var(--ts-ink); color: var(--ts-page); }
-.ts-tokens { max-height: calc(62vh + 6rem); overflow: auto; }
+.ts-tokens { overflow: visible; }
 .ts-group { border-bottom: 1px solid var(--ts-line); }
 .ts-group summary { cursor: pointer; padding: 8px 12px; font-weight: 600; font-family: var(--ts-mono); font-size: 0.8rem; display: flex; justify-content: space-between; }
 .ts-group summary small { color: var(--ts-muted); font-weight: 400; }
@@ -121,7 +123,7 @@ const css = `
 .ts-tones { display: grid; grid-template-columns: repeat(11, 1fr); height: 22px; border-radius: 6px; overflow: hidden; border: 1px solid var(--ts-line); }
 .ts-migration { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @container ts (max-width: 900px) { .ts-migration { grid-template-columns: minmax(0, 1fr); } }
-.ts-migration pre { margin: 0; max-height: 22rem; overflow: auto; padding: 10px; font: 11.5px/1.5 var(--ts-mono); border: 1px solid var(--ts-line); border-radius: 8px; background: var(--ts-page); }
+.ts-migration pre { margin: 0; overflow-x: auto; padding: 10px; font: 11.5px/1.5 var(--ts-mono); border: 1px solid var(--ts-line); border-radius: 8px; background: var(--ts-page); }
 .ts-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ts-toast { min-height: 1.2em; font-size: 0.8rem; color: var(--ts-accent); font-weight: 600; }
 ${previewCss}`;
@@ -154,7 +156,7 @@ async function writeClipboard(text) {
 /**
  * Draws the Theme editor inside root.
  * @param {HTMLElement} container
- * @param {{ language?: string, source?: string, palette?: Record<string, string>, session?: ThemeSession }} [options] session reuses a session, to redraw in another language
+ * @param {{ language?: string, source?: string, palette?: Record<string, string>, session?: ThemeSession, tab?: string, tabsContainer?: HTMLElement | null }} [options] session reuses a session, to redraw in another language
  */
 export function mountThemeStudio(container, options = {}) {
   // A fresh element each time, so drawing again (another language) never stacks listeners on the old one.
@@ -163,20 +165,29 @@ export function mountThemeStudio(container, options = {}) {
   const t = translator(options.language ?? document.documentElement.lang ?? 'en');
   const palette = options.palette ?? readPalette(officialPalette);
   const session = options.session ?? new ThemeSession(options.source ?? officialTemplate, { palette });
+  const tabs = ['editor', 'palettes', 'suggestions'];
   const state = {
-    tab: 'editor', scheme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', view: 'after', listTheme: 'light', filter: '',
+    tab: tabs.includes(options.tab) ? options.tab : 'editor', scheme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light', view: 'after', listTheme: 'light', filter: '',
     category: 'all', search: '', selectedPalette: null, candidate: null, includeFunctional: false, showAll: false, first: '#6750a4', second: '#e8def8', useSecond: false,
     migration: null, migratedFrom: null
   };
   const prefix = `ts${Math.random().toString(36).slice(2, 8)}`;
   if (!document.getElementById('aliens-theme-studio-css')) document.head.insertAdjacentHTML('beforeend', `<style id="aliens-theme-studio-css">${css}</style>`);
 
-  const tabs = ['editor', 'palettes', 'suggestions'];
+  const tabsHost = options.tabsContainer ? document.createElement('div') : null;
+  if (tabsHost) {
+    tabsHost.className = 'ts-sidebar-tabs';
+    tabsHost.setAttribute('role', 'tablist');
+    tabsHost.setAttribute('aria-label', t('tabs'));
+    tabsHost.innerHTML = tabs.map(tab => `<button class="theme-docs-nav-link" type="button" role="tab" id="${prefix}-tab-${tab}" aria-controls="${prefix}-panel-${tab}" data-tab="${tab}">${esc(t(tab))}</button>`).join('');
+    options.tabsContainer.replaceChildren(tabsHost);
+  }
+  const inlineTabs = tabsHost ? '' : `<div class="ts-tabs" role="tablist" aria-label="${esc(t('tabs'))}">
+      ${tabs.map(tab => `<button class="ts-tab" role="tab" id="${prefix}-tab-${tab}" aria-controls="${prefix}-panel-${tab}" data-tab="${tab}">${esc(t(tab))}</button>`).join('')}
+    </div>`;
   root.innerHTML = `<div class="ts">
   <div class="ts-bar">
-    <div class="ts-tabs" role="tablist" aria-label="${esc(t('tabs'))}">
-      ${tabs.map(tab => `<button class="ts-tab" role="tab" id="${prefix}-tab-${tab}" aria-controls="${prefix}-panel-${tab}" data-tab="${tab}">${esc(t(tab))}</button>`).join('')}
-    </div>
+    ${inlineTabs}
     <div class="ts-actions">
       <span class="ts-status" data-status></span>
       <button class="ts-button" type="button" data-ts-action="undo">${esc(t('undo'))}</button>
@@ -443,7 +454,8 @@ export function mountThemeStudio(container, options = {}) {
   }
 
   function renderTabs() {
-    for (const button of root.querySelectorAll('[data-tab]')) {
+    const tabScope = tabsHost ?? root;
+    for (const button of tabScope.querySelectorAll('[data-tab]')) {
       const selected = button.dataset.tab === state.tab;
       button.setAttribute('aria-selected', String(selected));
       button.tabIndex = selected ? 0 : -1;
@@ -454,10 +466,16 @@ export function mountThemeStudio(container, options = {}) {
     renderSelection();
   }
 
+  function resizeCode() {
+    code.style.height = 'auto';
+    if (code.scrollHeight) code.style.height = `${code.scrollHeight}px`;
+  }
+
   function syncCode() {
-    if (code.value === session.text) return;
+    if (code.value === session.text) { resizeCode(); return; }
     const { selectionStart, selectionEnd, scrollTop, scrollLeft } = code;
     code.value = session.text;
+    resizeCode();
     if (document.activeElement === code) code.setSelectionRange(Math.min(selectionStart, code.value.length), Math.min(selectionEnd, code.value.length));
     code.scrollTop = scrollTop;
     code.scrollLeft = scrollLeft;
@@ -618,17 +636,40 @@ export function mountThemeStudio(container, options = {}) {
     }
   });
 
-  root.addEventListener('keydown', event => {
-    const tab = /** @type {HTMLElement} */ (event.target).closest?.('[role="tab"]');
-    if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const index = tabs.indexOf(tab.dataset.tab);
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-    state.tab = tabs[next];
+  function selectTab(nextTab, { scroll = false } = {}) {
+    state.tab = nextTab;
+    if (state.tab === 'editor') state.candidate = null;
     renderTabs();
     renderPreview();
-    root.querySelector(`[data-tab="${state.tab}"]`).focus();
-  });
+    if (scroll) {
+      const rect = container.getBoundingClientRect();
+      if (rect.top < 0 || rect.top > window.innerHeight * 0.65) {
+        (container.closest('section') ?? container).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }
+
+  function onTabKeydown(event) {
+    const tab = /** @type {HTMLElement} */ (event.target).closest?.('[role="tab"]');
+    if (!tab || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const index = tabs.indexOf(tab.dataset.tab);
+    const delta = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + delta + tabs.length) % tabs.length;
+    selectTab(tabs[next], { scroll: Boolean(tabsHost) });
+    (tabsHost ?? root).querySelector(`[data-tab="${state.tab}"]`)?.focus();
+  }
+
+  if (tabsHost) {
+    tabsHost.addEventListener('click', event => {
+      const target = /** @type {HTMLElement} */ (event.target).closest?.('button[data-tab]');
+      if (!target || !tabsHost.contains(target)) return;
+      selectTab(target.dataset.tab, { scroll: true });
+    });
+    tabsHost.addEventListener('keydown', onTabKeydown);
+  }
+
+  root.addEventListener('keydown', onTabKeydown);
 
   // Pasting over the whole text imports a file: it becomes the snapshot the resets go back to.
   code.addEventListener('paste', event => {
@@ -647,6 +688,7 @@ export function mountThemeStudio(container, options = {}) {
   });
   let typing = 0;
   code.addEventListener('input', () => {
+    resizeCode();
     clearTimeout(typing);
     typing = setTimeout(() => {
       const result = session.setText(code.value);
@@ -692,6 +734,7 @@ export function mountThemeStudio(container, options = {}) {
     session,
     /** Imports a file, as a paste over the whole code would. @param {string} source */
     load(source) { session.import(source); state.candidate = null; refresh({ tokens: 'full' }); },
+    get tab() { return state.tab; },
     get text() { return session.text; }
   };
 }
