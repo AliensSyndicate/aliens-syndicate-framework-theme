@@ -1,6 +1,6 @@
 {
   "name": "@aliens-syndicate/theme",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Optional theme editor for Aliens: edit the 76 colors of theme.style per theme, compare 32 palettes, get local suggestions and copy the whole file back. Projects never need it to build.",
   "license": "MIT",
   "author": "Aliens Syndicate",
@@ -51,11 +51,13 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/AliensSyndicate/aliens-syndicate-framework.git",
-    "directory": "packages/theme"
+    "url": "git+https://github.com/AliensSyndicate/aliens-syndicate-framework-theme.git"
   },
-  "homepage": "https://github.com/AliensSyndicate/aliens-syndicate-framework/tree/main/packages/theme#readme",
+  "homepage": "https://github.com/AliensSyndicate/aliens-syndicate-framework-theme#readme",
   "publishConfig": {
     "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/AliensSyndicate/aliens-syndicate-framework-theme/issues"
   }
 }

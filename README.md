@@ -1,5 +1,37 @@
 # @aliens-syndicate/theme
 
+> **Pacote opcional do [Aliens Framework](https://github.com/AliensSyndicate/aliens-syndicate-framework-core).** Editor de tema opcional: edita as 76 cores de `theme.style` por tema, compara 32 paletas e sugere cores localmente. Projetos nunca precisam dele para compilar.
+
+| | |
+|---|---|
+| **Pacote npm** | [`@aliens-syndicate/theme`](https://www.npmjs.com/package/@aliens-syndicate/theme) |
+| **Repositório** | [`aliens-syndicate-framework-theme`](https://github.com/AliensSyndicate/aliens-syndicate-framework-theme) |
+| **Versão** | 0.1.1 |
+| **Licença** | MIT (arquivo [LICENSE](LICENSE)) |
+| **Requer** | Node.js >=22.13 e um projeto Aliens |
+| **Depende de** | nenhum outro pacote do escopo |
+| **Compatível com o Core** | `@aliens-syndicate/core` >=0.2.0 (a faixa é revisada a cada release) |
+
+## Instalação opcional
+
+O Core **não** instala este pacote. Num projeto Aliens, use o CLI (que escreve a linha no `.config` e instala):
+
+```sh
+aliens add theme
+```
+
+Ou instale sozinho (o executável `aliens-theme` vem com o pacote):
+
+```sh
+npm install @aliens-syndicate/theme
+```
+
+Sobre este repositório: [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md). A documentação pública navegável fica no site oficial do Framework (repositório [`aliens-syndicate-framework-site`](https://github.com/AliensSyndicate/aliens-syndicate-framework-site)).
+
+> O restante deste README é a documentação técnica do pacote, mantida junto do código. A tradução para o inglês e a divisão em `docs/` estão previstas e ainda não foram feitas.
+
+---
+
 An optional editor for the colors of `styles/settings/theme.style` in Aliens projects. Paste your file, edit each color, compare 32 palettes, get suggestions that follow your theme, then copy the whole file (or one color) back into your project. It reads and writes no project file, calls no service and needs no AI. Projects build and switch themes without it. MIT licensed, ES modules, no dependencies.
 
 ## Install and open
