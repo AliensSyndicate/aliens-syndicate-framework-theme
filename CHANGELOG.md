@@ -2,7 +2,14 @@
 
 Todas as mudanças relevantes de `@aliens-syndicate/theme`. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
-## [0.1.1] — a publicar
+## [Não publicado]
+
+### Adicionado
+
+- `docs/api.md`: referência da API pública gerada do código.
+- `examples/smoke.mjs`: exemplo validado na CI que falha se `docs/api.md` ficar desatualizado.
+
+## [0.1.1] — 2026-12-02
 
 ### Alterado
 

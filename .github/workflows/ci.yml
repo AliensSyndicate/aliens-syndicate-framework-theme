@@ -13,4 +13,5 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm test --if-present
+      - run: node examples/smoke.mjs
       - run: npm pack --dry-run

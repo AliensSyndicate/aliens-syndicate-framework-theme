@@ -28,6 +28,8 @@ npm install @aliens-syndicate/theme
 
 Sobre este repositório: [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md). A documentação pública navegável fica no site oficial do Framework (repositório [`aliens-syndicate-framework-site`](https://github.com/AliensSyndicate/aliens-syndicate-framework-site)).
 
+Referência da API pública (gerada do código): [docs/api.md](docs/api.md) · exemplo validado na CI: [examples/smoke.mjs](examples/smoke.mjs).
+
 > O restante deste README é a documentação técnica do pacote, mantida junto do código. A tradução para o inglês e a divisão em `docs/` estão previstas e ainda não foram feitas.
 
 ---
