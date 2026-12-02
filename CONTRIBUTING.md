@@ -9,3 +9,5 @@
 Exemplos em Space usam tipagem explícita e indentação de 3 espaços. Este pacote é opcional e **nunca** deve ser exigido pelo Core (`@aliens-syndicate/core`): não crie dependência do Core para cá.
 
 Abra um issue antes de mudanças grandes. Vulnerabilidades não vão em issues públicos: veja [SECURITY.md](SECURITY.md).
+
+O teste "the package carries the contract…" compara `contract.mjs` com `tools/theme-contract.mjs` do Core. Clone `aliens-syndicate-framework-core` ao lado deste repositório (ou defina `ALIENS_CORE_REPOSITORY`) para que ele rode; sem o Core ele é ignorado.

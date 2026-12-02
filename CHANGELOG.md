@@ -6,6 +6,8 @@ Todas as mudanças relevantes de `@aliens-syndicate/theme`. O formato segue [Kee
 
 ### Alterado
 
+- `contract.mjs` volta a ser cópia byte a byte de `tools/theme-contract.mjs` do Core (estava atrás dos diagnósticos SPC-41xx).
+- O teste de paridade com o Core procura o repositório do Core ao lado deste (`ALIENS_CORE_REPOSITORY`) em vez de assumir o monorepo.
 - O código passa a viver neste repositório próprio (`aliens-syndicate-framework-theme`), separado do repositório do Core, com o histórico do pacote preservado.
 - `repository`, `homepage` e `bugs` do `package.json` apontam para este repositório.
 - README com cabeçalho de instalação, compatibilidade e links.

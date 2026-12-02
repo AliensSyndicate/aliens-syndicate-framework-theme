@@ -130,8 +130,10 @@ function closestProperty(property) {
 export function parseTheme(source) {
   const text = String(source);
   const diagnostics = [];
-  const report = (line, column, length, code, message, suggestion = null, severity = 'error') =>
-    diagnostics.push({ line, column, endColumn: column + Math.max(1, length), code, message, suggestion, severity });
+  // space, params and variant name the official diagnostic of tools/diagnostics (SPC-41xx), so the build and the
+  // editor show it with its code, in the language of the tools; code keeps the slug the contract always reported.
+  const report = (line, column, length, code, message, suggestion = null, official = {}, severity = 'error') =>
+    diagnostics.push({ line, column, endColumn: column + Math.max(1, length), code, message, suggestion, severity, ...official });
   const blocks = [];
   let header = null;
   let block = null;
@@ -145,21 +147,21 @@ export function parseTheme(source) {
     const value = line.trim();
     if (!value) return;
     const indent = line.length - line.trimStart().length;
-    if (line !== line.trimEnd()) report(number, line.trimEnd().length + 1, line.length - line.trimEnd().length, 'trailing-space', 'Remove the trailing whitespace.');
-    if (/^#(?:\s|$|(?:AGENT|AI|TODO|FIXME|NOTE|WARN|DEPRECATED)\b)/.test(value)) return;
+    if (line !== line.trimEnd()) report(number, line.trimEnd().length + 1, line.length - line.trimEnd().length, 'trailing-space', 'Remove the trailing whitespace.', null, { space: 'SPC-4101', params: {} });
+    if (/^#(?:\s|$|(?:AGENT|AI|TODO|FIXME|NOTE|WARN|DEPRECATED|NOTEST)\b)/.test(value)) return;
     if (/\t/.test(line.slice(0, indent)) || indent % themeIndent.length) {
-      report(number, 1, indent, 'indent', 'Space indents with three spaces per level and no tabs.');
+      report(number, 1, indent, 'indent', 'Space indents with three spaces per level and no tabs.', null, { space: 'SPC-4102', params: {} });
       return;
     }
     const level = indent / themeIndent.length;
     if (level === 0) {
-      if (header) report(number, 1, value.length, 'structure', `theme.style holds one declaration; "${value}" is outside "${themeHeader}".`);
-      else if (value !== themeHeader) report(number, 1, value.length, 'header', `theme.style starts with "${themeHeader}".`, themeHeader);
+      if (header) report(number, 1, value.length, 'structure', `theme.style holds one declaration; "${value}" is outside "${themeHeader}".`, null, { space: 'SPC-4103', params: { value, header: themeHeader } });
+      else if (value !== themeHeader) report(number, 1, value.length, 'header', `theme.style starts with "${themeHeader}".`, themeHeader, { space: 'SPC-4104', params: { header: themeHeader } });
       header ??= { line: number };
       return;
     }
     if (!header) {
-      report(number, indent + 1, value.length, 'header', `theme.style starts with "${themeHeader}".`, themeHeader);
+      report(number, indent + 1, value.length, 'header', `theme.style starts with "${themeHeader}".`, themeHeader, { space: 'SPC-4104', params: { header: themeHeader } });
       header = { line: number };
     }
     if (level === 1) {
@@ -168,7 +170,7 @@ export function parseTheme(source) {
       const valid = match && (value.startsWith(':root, ') ? name === 'light' : name !== 'light');
       if (!valid) {
         const suggestion = name === 'light' ? lightSelector : name ? themeSelector(name) : null;
-        report(number, indent + 1, value.length, 'selector', `A theme block is ${lightSelector} or :root[data-theme="<name>"], not "${value}".`, suggestion);
+        report(number, indent + 1, value.length, 'selector', `A theme block is ${lightSelector} or :root[data-theme="<name>"], not "${value}".`, suggestion, { space: 'SPC-4105', params: { light: lightSelector, value } });
         block = { theme: null, selector: value, line: number, declarations: [], colorScheme: null };
         return;
       }
@@ -177,20 +179,21 @@ export function parseTheme(source) {
       return;
     }
     if (level > 2 || !block) {
-      report(number, indent + 1, value.length, 'structure', level > 2 ? 'theme.style has two levels under the header: the theme block and its colors.' : 'A color belongs to a theme block.');
+      report(number, indent + 1, value.length, 'structure', level > 2 ? 'theme.style has two levels under the header: the theme block and its colors.' : 'A color belongs to a theme block.', null,
+        { space: level > 2 ? 'SPC-4106' : 'SPC-4107', params: {} });
       return;
     }
     const declaration = /^(--[A-Za-z0-9-]+|[a-z][a-z-]*):(\s+)(.+)$/.exec(value);
     if (!declaration) {
-      report(number, indent + 1, value.length, 'syntax', `Write a color as --color-<group>-<name>: <value>; "${value}" is not one.`);
+      report(number, indent + 1, value.length, 'syntax', `Write a color as --color-<group>-<name>: <value>; "${value}" is not one.`, null, { space: 'SPC-4108', params: { value } });
       return;
     }
     const [, property, gap, colorValue] = declaration;
     const valueColumn = indent + property.length + 1 + gap.length + 1;
     const entry = { property, value: colorValue, line: number, column: indent + 1, valueColumn, start: lineStart + valueColumn - 1, end: lineStart + valueColumn - 1 + colorValue.length };
     if (property === 'color-scheme') {
-      if (block.colorScheme) report(number, indent + 1, property.length, 'duplicate', 'color-scheme is already declared in this theme.');
-      else if (!['light', 'dark'].includes(colorValue)) report(number, valueColumn, colorValue.length, 'color-scheme', 'color-scheme is light or dark.', 'light');
+      if (block.colorScheme) report(number, indent + 1, property.length, 'duplicate', 'color-scheme is already declared in this theme.', null, { space: 'SPC-4109', params: {} });
+      else if (!['light', 'dark'].includes(colorValue)) report(number, valueColumn, colorValue.length, 'color-scheme', 'color-scheme is light or dark.', 'light', { space: 'SPC-4110', params: {} });
       block.colorScheme ??= entry;
       return;
     }
@@ -204,13 +207,14 @@ export function parseTheme(source) {
 export function validateTheme(source, { palette = frameworkPalette } = {}) {
   const text = String(source);
   if (text.length > maxThemeSource) {
-    return { format: 'invalid', diagnostics: [{ line: 1, column: 1, endColumn: 2, code: 'too-large', message: `theme.style is limited to ${maxThemeSource} characters.`, suggestion: null, severity: 'error' }], themes: [], tokens: [] };
+    return { format: 'invalid', diagnostics: [{ line: 1, column: 1, endColumn: 2, code: 'too-large', message: `theme.style is limited to ${maxThemeSource} characters.`, suggestion: null, severity: 'error',
+      space: 'SPC-4111', params: { limit: maxThemeSource } }], themes: [], tokens: [] };
   }
   const parsed = parseTheme(text);
   const { blocks, diagnostics } = parsed;
-  const report = (entry, code, message, suggestion = null, { column = entry.column, length = entry.property?.length ?? 1, severity = 'error' } = {}) =>
-    diagnostics.push({ line: entry.line, column, endColumn: column + Math.max(1, length), code, message, suggestion, severity });
-  if (!parsed.header) diagnostics.push({ line: 1, column: 1, endColumn: 2, code: 'header', message: `theme.style starts with "${themeHeader}".`, suggestion: themeHeader, severity: 'error' });
+  const report = (entry, code, message, suggestion = null, { column = entry.column, length = entry.property?.length ?? 1, severity = 'error' } = {}, official = {}) =>
+    diagnostics.push({ line: entry.line, column, endColumn: column + Math.max(1, length), code, message, suggestion, severity, ...official });
+  if (!parsed.header) diagnostics.push({ line: 1, column: 1, endColumn: 2, code: 'header', message: `theme.style starts with "${themeHeader}".`, suggestion: themeHeader, severity: 'error', space: 'SPC-4104', params: { header: themeHeader } });
 
   const declared = blocks.flatMap(block => block.declarations.map(entry => entry.property));
   // The chart colors kept their names, so a file is legacy when it uses old names and no other contract color.
@@ -220,7 +224,8 @@ export function validateTheme(source, { palette = frameworkPalette } = {}) {
   const seen = new Map();
   for (const block of blocks) {
     if (seen.has(block.theme)) {
-      report({ line: block.line, column: block.column }, 'duplicate-theme', `The ${block.theme} theme is already declared on line ${seen.get(block.theme)}.`, null, { length: block.selector.length });
+      report({ line: block.line, column: block.column }, 'duplicate-theme', `The ${block.theme} theme is already declared on line ${seen.get(block.theme)}.`, null, { length: block.selector.length },
+        { space: 'SPC-4112', params: { theme: block.theme, line: seen.get(block.theme) } });
       continue;
     }
     seen.set(block.theme, block.line);
@@ -229,36 +234,44 @@ export function validateTheme(source, { palette = frameworkPalette } = {}) {
       const token = tokenByProperty.get(entry.property);
       if (!token) {
         if (legacy) continue;
-        if (entry.property in legacyAliases) report(entry, 'legacy-token', `${entry.property} is now ${legacyAliases[entry.property]}.`, legacyAliases[entry.property]);
-        else if (!entry.property.startsWith('--color-')) report(entry, 'non-color', `theme.style holds colors only; move ${entry.property} to another file of styles/settings (shadows go to elevation-tokens.style).`);
+        if (entry.property in legacyAliases) report(entry, 'legacy-token', `${entry.property} is now ${legacyAliases[entry.property]}.`, legacyAliases[entry.property], undefined,
+          { space: 'SPC-4113', params: { property: entry.property, replacement: legacyAliases[entry.property] } });
+        else if (!entry.property.startsWith('--color-')) report(entry, 'non-color', `theme.style holds colors only; move ${entry.property} to another file of styles/settings (shadows go to elevation-tokens.style).`, null, undefined,
+          { space: 'SPC-4114', params: { property: entry.property } });
         else {
           const suggestion = closestProperty(entry.property);
-          report(entry, 'unknown-token', `${entry.property} is not a color of the theme contract${suggestion ? `; did you mean ${suggestion}?` : '.'}`, suggestion);
+          report(entry, 'unknown-token', `${entry.property} is not a color of the theme contract${suggestion ? `; did you mean ${suggestion}?` : '.'}`, suggestion, undefined,
+            { space: 'SPC-4115', params: { property: entry.property, suggestion: suggestion ?? '' }, variant: suggestion ? 'suggestion' : null });
         }
         continue;
       }
       if (values.has(entry.property)) {
-        report(entry, 'duplicate', `${entry.property} is already declared in this theme on line ${values.get(entry.property).line}.`);
+        report(entry, 'duplicate', `${entry.property} is already declared in this theme on line ${values.get(entry.property).line}.`, null, undefined,
+          { space: 'SPC-4116', params: { property: entry.property, line: values.get(entry.property).line } });
         continue;
       }
       values.set(entry.property, entry);
       if (!isThemeValue(entry.value)) {
-        report(entry, 'invalid-color', `${entry.property} takes #RRGGBB, #RRGGBBAA, var(--palette-<name>) or var(--color-<name>), not "${entry.value}".`, null, { column: entry.valueColumn, length: entry.value.length });
+        report(entry, 'invalid-color', `${entry.property} takes #RRGGBB, #RRGGBBAA, var(--palette-<name>) or var(--color-<name>), not "${entry.value}".`, null, { column: entry.valueColumn, length: entry.value.length },
+          { space: 'SPC-4117', params: { property: entry.property, value: entry.value } });
       }
     }
     if (!legacy) {
-      if (!block.colorScheme) report({ line: block.line, column: block.column }, 'color-scheme', `The ${block.theme} theme declares color-scheme: light or dark.`, null, { length: block.selector.length });
+      if (!block.colorScheme) report({ line: block.line, column: block.column }, 'color-scheme', `The ${block.theme} theme declares color-scheme: light or dark.`, null, { length: block.selector.length },
+        { space: 'SPC-4118', params: { theme: block.theme } });
       const missing = themeTokens.filter(token => !values.has(token.property));
       if (missing.length) {
         report({ line: block.line, column: block.column }, 'missing', `The ${block.theme} theme lacks ${missing.length} of the ${themeTokenCount} colors: ${missing.map(token => token.property).join(', ')}.`,
-          missing.map(token => token.property).join(', '), { length: block.selector.length });
+          missing.map(token => token.property).join(', '), { length: block.selector.length },
+          { space: 'SPC-4119', params: { theme: block.theme, count: missing.length, total: themeTokenCount, list: missing.map(token => token.property).join(', ') } });
       }
     }
     themes.push({ name: block.theme, selector: block.selector, line: block.line, colorScheme: block.colorScheme?.value ?? null, values, block });
   }
   if (!legacy && blocks.length) {
     for (const name of ['light', 'dark']) {
-      if (!seen.has(name)) diagnostics.push({ line: parsed.header?.line ?? 1, column: 1, endColumn: themeHeader.length + 1, code: 'missing-theme', message: `theme.style declares the ${name} theme (${themeSelector(name)}).`, suggestion: themeSelector(name), severity: 'error' });
+      if (!seen.has(name)) diagnostics.push({ line: parsed.header?.line ?? 1, column: 1, endColumn: themeHeader.length + 1, code: 'missing-theme', message: `theme.style declares the ${name} theme (${themeSelector(name)}).`, suggestion: themeSelector(name), severity: 'error',
+        space: 'SPC-4120', params: { theme: name, selector: themeSelector(name) } });
     }
   }
   // References: a --color-… one points at a contract color of the same theme, without cycles; a --palette-… one at a
@@ -270,18 +283,18 @@ export function validateTheme(source, { palette = frameworkPalette } = {}) {
         if (!reference) continue;
         const where = { column: entry.valueColumn, length: entry.value.length };
         if (reference.startsWith('--palette-')) {
-          if (palette && !(reference.slice('--palette-'.length) in palette)) report(entry, 'unknown-reference', `${reference} is not in the palette (settings/color-tokens.style).`, null, where);
+          if (palette && !(reference.slice('--palette-'.length) in palette)) report(entry, 'unknown-reference', `${reference} is not in the palette (settings/color-tokens.style).`, null, where, { space: 'SPC-4121', params: { reference } });
           continue;
         }
         if (!tokenByProperty.has(reference)) {
-          report(entry, 'unknown-reference', `${reference} is not a color of the theme contract.`, closestProperty(reference), where);
+          report(entry, 'unknown-reference', `${reference} is not a color of the theme contract.`, closestProperty(reference), where, { space: 'SPC-4122', params: { reference } });
           continue;
         }
         const path = [entry.property];
         let current = reference;
         while (current && tokenByProperty.has(current)) {
           if (path.includes(current)) {
-            report(entry, 'cycle', `${entry.property} refers to itself through ${[...path, current].join(' → ')}.`, null, where);
+            report(entry, 'cycle', `${entry.property} refers to itself through ${[...path, current].join(' → ')}.`, null, where, { space: 'SPC-4123', params: { property: entry.property, path: [...path, current].join(' → ') } });
             break;
           }
           path.push(current);
@@ -293,7 +306,8 @@ export function validateTheme(source, { palette = frameworkPalette } = {}) {
   }
   const format = blocks.length === 0 ? 'invalid' : legacy ? 'legacy' : 'contract';
   if (format === 'invalid' && !diagnostics.some(entry => entry.severity === 'error')) {
-    diagnostics.push({ line: 1, column: 1, endColumn: 2, code: 'missing-theme', message: `theme.style declares the light theme (${lightSelector}) and the dark theme.`, suggestion: null, severity: 'error' });
+    diagnostics.push({ line: 1, column: 1, endColumn: 2, code: 'missing-theme', message: `theme.style declares the light theme (${lightSelector}) and the dark theme.`, suggestion: null, severity: 'error',
+      space: 'SPC-4120', params: { theme: 'light', selector: lightSelector }, variant: 'both' });
   }
   diagnostics.sort((a, b) => a.line - b.line || a.column - b.column);
   const tokens = format === 'contract' ? themes.flatMap(theme => themeTokens.filter(token => theme.values.has(token.property)).map(token => {

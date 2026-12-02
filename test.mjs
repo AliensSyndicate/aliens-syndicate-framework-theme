@@ -15,7 +15,9 @@ import { previewMarkup, previewVariables } from './preview.mjs';
 import { dictionaries, translator } from './i18n.mjs';
 
 const palette = readPalette(officialPalette);
-const repository = join(import.meta.dirname, '..', '..');
+// The contract and the starter theme live in the Core repository: ALIENS_CORE_REPOSITORY names its folder, else the sibling clone is used.
+const repository = [process.env.ALIENS_CORE_REPOSITORY, join(import.meta.dirname, '..', 'aliens-syndicate-framework-core'), join(import.meta.dirname, '..', 'aliens-syndicate-framework')]
+  .find(folder => folder && existsSync(join(folder, 'tools', 'theme-contract.mjs'))) ?? join(import.meta.dirname, 'no-core-repository');
 const inRepository = existsSync(join(repository, 'tools', 'theme-contract.mjs'));
 const codes = source => validateTheme(source, { palette }).diagnostics.filter(entry => entry.severity === 'error').map(entry => entry.code);
 const replaceLine = (source, search, replacement) => {
@@ -276,7 +278,7 @@ test('the parser reports where values start, so patches hit the right characters
   assert.equal(specTheme.slice(entry.start, entry.end), '#2563eb');
 });
 
-test('the package carries the contract and the template of the framework unchanged', { skip: !inRepository && 'outside the framework repository' }, () => {
+test('the package carries the contract and the template of the framework unchanged', { skip: !inRepository && 'the Core repository is not next to this one (set ALIENS_CORE_REPOSITORY)' }, () => {
   assert.equal(readFileSync(join(import.meta.dirname, 'contract.mjs'), 'utf8'), readFileSync(join(repository, 'tools', 'theme-contract.mjs'), 'utf8'));
   assert.equal(officialTemplate, readFileSync(join(repository, 'tools', 'starter', 'styles', 'settings', 'theme.style'), 'utf8'));
   assert.equal(officialPalette, readFileSync(join(repository, 'tools', 'starter', 'styles', 'settings', 'color-tokens.style'), 'utf8'));
