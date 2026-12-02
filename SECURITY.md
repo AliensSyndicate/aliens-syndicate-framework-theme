@@ -1,7 +1,9 @@
 # Segurança
 
-Para relatar uma vulnerabilidade de `@aliens-syndicate/theme`, **não abra um issue público**. Use o relato privado do GitHub: aba **Security → Report a vulnerability** deste repositório.
+Para relatar um problema de segurança de `@aliens-syndicate/theme`, use a aba **Comunidade** do site do Framework: [https://framework.aliens.com/#community](https://framework.aliens.com/#community).
 
-> Pendente para o mantenedor: habilitar *Private vulnerability reporting* em Settings → Code security do repositório `aliens-syndicate-framework-theme`. Enquanto não estiver habilitado, não há canal privado publicado aqui, e nenhum e-mail foi inventado.
+Descreva o que aconteceu e onde, **sem publicar detalhes que permitam explorar a falha** (passo a passo, código de exploração, dados de terceiros). A Comunidade é pública: o objetivo é nos avisar, e o detalhe técnico pode ser combinado depois da primeira resposta.
+
+<!-- Endereço provisório do site: trocar por https://<domínio definitivo>/#community quando o domínio for definido. -->
 
 Versões suportadas: a última versão publicada no npm.
